@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otomatis Raisya Cell</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .pb-safe { padding-bottom: 80px; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen flex flex-col pb-safe">
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b px-4 py-3 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase block">Otomatis Raisya Cell</span>
+                <h1 id="page-title" class="text-xl font-bold text-slate-800">Kasir</h1>
+            </div>
+            <div class="bg-indigo-50 text-indigo-600 p-2 rounded-lg">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-md mx-auto px-4 py-4 w-full flex-1">
+
+        <!-- ================= HALAMAN KASIR ================= -->
+        <section id="page-kasir" class="space-y-4">
+            <!-- Form Input Transaksi Khusus -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Detail Pelanggan</h2>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Nomor HP Pelanggan</label>
+                    <input type="tel" id="cust-phone" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Layanan</label>
+                    <select id="trx-category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+                        <option value="Isi Ulang Pulsa/Data">Isi Ulang Pulsa / Data</option>
+                        <option value="Voucher/Perdana">Voucher / Perdana</option>
+                        <option value="Aksesoris HP">Aksesoris HP</option>
+                        <option value="Servis HP">Servis HP / Jasa</option>
+                        <option value="Top Up E-Wallet">Top Up E-Wallet / Transfer</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Katalog Produk -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                <div class="flex justify-between items-center mb-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Pilih Produk</h2>
+                        <p class="text-xs text-slate-400">Klik produk untuk menambah ke keranjang</p>
+                    </div>
+                    <span id="prod-count-badge" class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded-full font-medium">0 produk</span>
+                </div>
+
+                <div class="space-y-2 mb-3">
+                    <input type="text" id="search-product" onkeyup="renderCatalog()" placeholder="Cari pulsa, data, aksesoris..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+                </div>
+
+                <div id="catalog-container" class="grid grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+            <!-- Ringkasan Keranjang Belanja -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Keranjang Belanja</h2>
+                <div id="cart-list" class="divide-y divide-slate-100 max-h-40 overflow-y-auto">
+                    <!-- Rendered by JS -->
+                </div>
+
+                <div class="border-t pt-3 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-slate-500 font-medium">Total Tagihan</span>
+                        <span id="cart-total" class="text-xl font-bold text-indigo-600">Rp 0</span>
+                    </div>
+                    <div>
+                        <input type="number" id="pay-amount" oninput="calculateChange()" placeholder="Jumlah Uang Bayar (Rp)" class="w-full px-3 py-2 border rounded-lg text-sm text-right focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-lg">
+                        <span class="text-xs text-slate-600 font-medium">Kembalian</span>
+                        <span id="cart-change" class="text-sm font-bold text-emerald-600">Rp 0</span>
+                    </div>
+                    <button onclick="processCheckout()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-3 rounded-xl shadow-md transition flex justify-center items-center gap-2">
+                        <i data-lucide="check-circle" class="w-5 h-5"></i> Selesaikan Transaksi
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= HALAMAN MANAJEMEN STOK ================= -->
+        <section id="page-stok" class="hidden space-y-4">
+            <!-- Form Tambah Stok -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                <h2 class="text-base font-bold text-slate-800 mb-3">Tambah Stok / Produk Baru</h2>
+                <form id="product-form" onsubmit="saveProduct(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Nama Item / Produk</label>
+                        <input type="text" id="prod-name" required placeholder="Contoh: Pulsa Telkomsel 10.000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Kategori</label>
+                        <select id="prod-category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+                            <option value="Pulsa">Pulsa</option>
+                            <option value="Paket Data">Paket Data</option>
+                            <option value="Aksesoris">Aksesoris</option>
+                            <option value="Voucher">Voucher / Perdana</option>
+                            <option value="Jasa">Jasa / Servis</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Harga Beli (Modal)</label>
+                            <input type="number" id="prod-cost" required placeholder="10200" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Harga Jual</label>
+                            <input type="number" id="prod-price" required placeholder="12000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Jumlah Stok</label>
+                        <input type="number" id="prod-stock" required placeholder="100" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl shadow hover:bg-indigo-700 text-sm">Simpan Produk</button>
+                </form>
+            </div>
+
+            <!-- List Stok Produk -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                <h2 class="text-base font-bold text-slate-800 mb-3">Daftar Stok Produk</h2>
+                <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto" id="product-list-container">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= HALAMAN LAPORAN ================= -->
+        <section id="page-laporan" class="hidden space-y-4">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-xs text-slate-400 font-medium">Omset Hari Ini</p>
+                    <p id="summary-revenue" class="text-lg font-bold text-indigo-600 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <p class="text-xs text-slate-400 font-medium">Laba Bersih</p>
+                    <p id="summary-profit" class="text-lg font-bold text-emerald-600 mt-1">Rp 0</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-base font-bold text-slate-800">Riwayat Transaksi</h2>
+                    <button onclick="clearHistory()" class="text-xs text-rose-500 font-medium">Reset Data</button>
+                </div>
+                <div id="history-container" class="divide-y divide-slate-100 max-h-80 overflow-y-auto text-sm">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50">
+        <div class="max-w-md mx-auto flex justify-around py-2">
+            <button onclick="switchTab('kasir')" id="btn-tab-kasir" class="flex flex-col items-center gap-1 text-indigo-600">
+                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold">Kasir</span>
+            </button>
+            <button onclick="switchTab('stok')" id="btn-tab-stok" class="flex flex-col items-center gap-1 text-slate-400">
+                <i data-lucide="package" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold">Stok</span>
+            </button>
+            <button onclick="switchTab('laporan')" id="btn-tab-laporan" class="flex flex-col items-center gap-1 text-slate-400">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold">Laporan</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- JavaScript Logic -->
+    <script>
+        let products = JSON.parse(localStorage.getItem('pos_products')) || [
+            { id: 1, name: 'Pulsa Telkomsel 10.000', category: 'Pulsa', cost: 10200, price: 12000, stock: 24 },
+            { id: 2, name: 'Pulsa Indosat 25.000', category: 'Pulsa', cost: 25100, price: 28000, stock: 18 },
+            { id: 3, name: 'Paket Data Telkomsel 15GB', category: 'Paket Data', cost: 52000, price: 60000, stock: 9 },
+            { id: 4, name: 'Paket Data XL 11GB', category: 'Paket Data', cost: 36000, price: 42000, stock: 14 },
+            { id: 5, name: 'Voucher Google Play 50k', category: 'Aksesoris', cost: 50000, price: 55000, stock: 7 },
+            { id: 6, name: 'Kabel Data Type-C', category: 'Aksesoris', cost: 10000, price: 25000, stock: 5 }
+        ];
+
+        let cart = [];
+        let transactions = JSON.parse(localStorage.getItem('pos_transactions')) || [];
+
+        function saveData() {
+            localStorage.setItem('pos_products', JSON.stringify(products));
+            localStorage.setItem('pos_transactions', JSON.stringify(transactions));
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderCatalog();
+            renderCart();
+            renderStokList();
+            renderReports();
+        });
+
+        function switchTab(tab) {
+            ['kasir', 'stok', 'laporan'].forEach(t => {
+                document.getElementById(`page-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`btn-tab-${t}`);
+                btn.className = "flex flex-col items-center gap-1 text-slate-400";
+            });
+
+            document.getElementById(`page-${tab}`).classList.remove('hidden');
+            document.getElementById(`btn-tab-${tab}`).className = "flex flex-col items-center gap-1 text-indigo-600";
+            
+            const titles = { kasir: 'Kasir', stok: 'Kelola Stok', laporan: 'Laporan Penjualan' };
+            document.getElementById('page-title').innerText = titles[tab];
+
+            if (tab === 'laporan') renderReports();
+        }
+
+        function formatRp(num) {
+            return 'Rp ' + Number(num).toLocaleString('id-ID');
+        }
+
+        function renderCatalog() {
+            const container = document.getElementById('catalog-container');
+            const keyword = document.getElementById('search-product').value.toLowerCase();
+            container.innerHTML = '';
+
+            const filtered = products.filter(p => p.name.toLowerCase().includes(keyword));
+            document.getElementById('prod-count-badge').innerText = `${filtered.length} produk`;
+
+            filtered.forEach(p => {
+                const card = document.createElement('div');
+                card.className = "p-3 border rounded-xl bg-white shadow-sm flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[9px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded uppercase">${p.category}</span>
+                            <span class="text-[10px] text-slate-400">${p.stock} stok</span>
+                        </div>
+                        <h4 class="font-bold text-xs text-slate-800 line-clamp-2">${p.name}</h4>
+                    </div>
+                    <div class="mt-3 flex justify-between items-center">
+                        <span class="font-bold text-xs text-slate-800">${formatRp(p.price)}</span>
+                        <button onclick="addToCart(${p.id})" class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg hover:bg-indigo-100">+ Tambah</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function addToCart(id) {
+            const prod = products.find(p => p.id === id);
+            if (prod.stock <= 0) return alert('Stok habis!');
+
+            const exist = cart.find(c => c.product.id === id);
+            if (exist) {
+                if (exist.qty + 1 > prod.stock) return alert('Stok tidak mencukupi!');
+                exist.qty++;
+            } else {
+                cart.push({ product: prod, qty: 1 });
+            }
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-list');
+            container.innerHTML = '';
+            let total = 0;
+
+            if (cart.length === 0) {
+                container.innerHTML = `<p class="text-center text-slate-400 text-xs py-4">Belum ada item dipilih</p>`;
+            } else {
+                cart.forEach(c => {
+                    const subtotal = c.product.price * c.qty;
+                    total += subtotal;
+                    const row = document.createElement('div');
+                    row.className = "flex justify-between items-center py-2 text-xs";
+                    row.innerHTML = `
+                        <div>
+                            <p class="font-semibold text-slate-800">${c.product.name}</p>
+                            <p class="text-slate-400">${formatRp(c.product.price)} x ${c.qty}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="changeQty(${c.product.id}, -1)" class="w-5 h-5 bg-slate-100 font-bold text-slate-600 rounded">-</button>
+                            <span class="font-bold">${c.qty}</span>
+                            <button onclick="changeQty(${c.product.id}, 1)" class="w-5 h-5 bg-slate-100 font-bold text-slate-600 rounded">+</button>
+                        </div>
+                    `;
+                    container.appendChild(row);
+                });
+            }
+
+            document.getElementById('cart-total').innerText = formatRp(total);
+            calculateChange();
+        }
+
+        function changeQty(id, delta) {
+            const item = cart.find(c => c.product.id === id);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) cart = cart.filter(c => c.product.id !== id);
+            renderCart();
+        }
+
+        function calculateChange() {
+            const total = cart.reduce((sum, i) => sum + (i.product.price * i.qty), 0);
+            const pay = parseFloat(document.getElementById('pay-amount').value) || 0;
+            const change = pay - total;
+            const el = document.getElementById('cart-change');
+
+            if (change >= 0) {
+                el.innerText = formatRp(change);
+                el.className = "text-sm font-bold text-emerald-600";
+            } else {
+                el.innerText = "Kurang " + formatRp(Math.abs(change));
+                el.className = "text-sm font-bold text-rose-500";
+            }
+        }
+
+        function processCheckout() {
+            if (cart.length === 0) return alert('Keranjang masih kosong!');
+            const total = cart.reduce((sum, i) => sum + (i.product.price * i.qty), 0);
+            const pay = parseFloat(document.getElementById('pay-amount').value) || 0;
+
+            if (pay < total) return alert('Uang pembayaran kurang!');
+
+            let profit = 0;
+            cart.forEach(c => {
+                profit += (c.product.price - c.product.cost) * c.qty;
+                const prod = products.find(p => p.id === c.product.id);
+                if (prod) prod.stock -= c.qty;
+            });
+
+            transactions.unshift({
+                id: Date.now(),
+                date: new Date().toISOString(),
+                phone: document.getElementById('cust-phone').value || '-',
+                category: document.getElementById('trx-category').value,
+                items: cart.map(c => `${c.product.name} (${c.qty})`).join(', '),
+                total, profit
+            });
+
+            saveData();
+            alert('Transaksi Berhasil!');
+
+            cart = [];
+            document.getElementById('pay-amount').value = '';
+            document.getElementById('cust-phone').value = '';
+            renderCart();
+            renderCatalog();
+            renderStokList();
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            products.push({
+                id: Date.now(),
+                name: document.getElementById('prod-name').value,
+                category: document.getElementById('prod-category').value,
+                cost: parseFloat(document.getElementById('prod-cost').value),
+                price: parseFloat(document.getElementById('prod-price').value),
+                stock: parseInt(document.getElementById('prod-stock').value)
+            });
+
+            saveData();
+            renderCatalog();
+            renderStokList();
+            document.getElementById('product-form').reset();
+            alert('Produk berhasil disimpan!');
+        }
+
+        function renderStokList() {
+            const container = document.getElementById('product-list-container');
+            container.innerHTML = '';
+
+            products.forEach(p => {
+                const item = document.createElement('div');
+                item.className = "py-2 flex justify-between items-center text-xs";
+                item.innerHTML = `
+                    <div>
+                        <p class="font-bold text-slate-800">${p.name}</p>
+                        <p class="text-slate-400">Modal: ${formatRp(p.cost)} | Jual: ${formatRp(p.price)}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold text-slate-600">${p.stock} stok</span>
+                        <button onclick="deleteProduct(${p.id})" class="text-rose-500 font-bold">Hapus</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function deleteProduct(id) {
+            if (confirm('Hapus produk ini?')) {
+                products = products.filter(p => p.id !== id);
+                saveData();
+                renderCatalog();
+                renderStokList();
+            }
+        }
+
+        function renderReports() {
+            const container = document.getElementById('history-container');
+            container.innerHTML = '';
+
+            let rev = 0, prof = 0;
+            transactions.forEach(t => {
+                rev += t.total;
+                prof += t.profit;
+                const item = document.createElement('div');
+                item.className = "py-2 border-b border-slate-50";
+                item.innerHTML = `
+                    <div class="flex justify-between font-medium text-xs text-slate-700">
+                        <span>${t.phone} (${t.category})</span>
+                        <span class="font-bold text-slate-800">${formatRp(t.total)}</span>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+                        <span class="truncate max-w-[200px]">${t.items}</span>
+                        <span class="text-emerald-600 font-semibold">Untung: ${formatRp(t.profit)}</span>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+
+            document.getElementById('summary-revenue').innerText = formatRp(rev);
+            document.getElementById('summary-profit').innerText = formatRp(prof);
+        }
+
+        function clearHistory() {
+            if (confirm('Hapus semua laporan transaksi?')) {
+                transactions = [];
+                saveData();
+                renderReports();
+            }
+        }
+    </script>
+</body>
+</html>
